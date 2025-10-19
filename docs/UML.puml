@@ -1,0 +1,115 @@
+@startuml
+' Titulo del Diagrama
+title Diagrama de Clases - Sistema de Gestion Hospitalaria
+
+' Configuracion de estilo
+skinparam classAttributeIconSize 0
+skinparam style strictuml
+hide empty members
+
+' ----------- ENUMS -----------
+enum EstadoCita {
+  PROGRAMADA
+  CONFIRMADA
+  EN_PROGRESO
+  COMPLETADA
+  CANCELADA
+  REAGENDADA
+}
+
+enum Turno {
+  DIURNO
+  NOCTURNO
+}
+
+
+' ----------- CLASE BASE ABSTRACTA -----------
+abstract class TrabajadorMedico {
+  # idEmpleado: String
+  # nombreCompleto: String
+  # departamento: String
+  # salarioBase: double
+  + {abstract} calcularSalario(): double
+  + mostrarInformacion(): String
+}
+
+
+' ----------- SUBCLASES (ESPECIALIZACIONES) -----------
+class DoctorGeneral extends TrabajadorMedico {
+  - especializacion: String
+  - tarifaConsulta: double
+  + calcularSalario(): double
+}
+
+class Cirujano extends TrabajadorMedico {
+  - tiposOperaciones: ArrayList<String>
+  - bonoRiesgo: double
+  + calcularSalario(): double
+}
+
+class Enfermero extends TrabajadorMedico {
+  - tipoTurno: Turno
+  - nivelCertificacion: String
+  + calcularSalario(): double
+}
+
+class Radiologo extends TrabajadorMedico {
+  - equiposCertificados: ArrayList<String>
+  - tarifaPorEstudio: double
+  + calcularSalario(): double
+}
+
+
+' ----------- CLASES DEL MODELO -----------
+class CitaMedica {
+  - idCita: String
+  - nombrePaciente: String
+  - fechaHora: LocalDateTime
+  - estado: EstadoCita
+  + reagendar(nuevaFecha: LocalDateTime): void
+  + cancelar(): void
+}
+
+class HistorialCambio {
+  - fechaCambio: LocalDateTime
+  - descripcion: String
+}
+
+
+' ----------- CLASE CONTROLADORA -----------
+class HospitalManager {
+  - personalMedico: ArrayList<TrabajadorMedico>
+  - citasProgramadas: ArrayList<CitaMedica>
+  + contratarPersonal(t: TrabajadorMedico): void
+  + programarCita(c: CitaMedica): void
+  + generarReporteNomina(): void
+  + buscarPersonalDisponible(): ArrayList<TrabajadorMedico>
+}
+
+
+' ----------- CLASE VISTA -----------
+class HospitalView {
+  + mostrarMenuPrincipal(): void
+  + mostrarReporte(reporte: String): void
+}
+
+
+' ----------- RELACIONES -----------
+' Herencia (ya definida con "extends")
+
+' Agregacion: HospitalManager gestiona listas de trabajadores y citas.
+HospitalManager o-- "1..*" TrabajadorMedico : "gestiona"
+HospitalManager o-- "*" CitaMedica : "gestiona"
+
+' Composicion: El historial de cambios pertenece a una CitaMedica.
+CitaMedica "1" *-- "0..*" HistorialCambio : "tiene historial"
+
+' Asociacion: Una cita tiene un trabajador medico asignado.
+CitaMedica "1" --> "1" TrabajadorMedico : "es atendida por"
+
+' Dependencia: La vista depende del controlador y las citas/enfermeros usan los Enums.
+HospitalView ..> HospitalManager : "depende de"
+CitaMedica ..> EstadoCita : "usa"
+Enfermero ..> Turno : "usa"
+
+@enduml
